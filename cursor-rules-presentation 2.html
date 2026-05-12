@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cursor Rules &amp; Workflow — Presentation</title>
+    <meta
+      name="description"
+      content="Bài thuyết trình về cách hoạt động của Cursor Rules, cách thực thi lệnh và cách dùng Cursor chuyên nghiệp."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Lora:ital,wght@0,400;0,500;0,600;1,400;1,500&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+    <style>
+      /* =========================================================
+         Design tokens — taken from project DESIGN.md (Cursor look)
+         ========================================================= */
+      :root {
+        --color-cream: #f2f1ed;
+        --color-light: #e6e5e0;
+        --color-surface-100: #f7f7f4;
+        --color-surface-300: #ebeae5;
+        --color-surface-500: #e1e0db;
+        --color-dark: #26251e;
+        --color-orange: #f54e00;
+        --color-gold: #c08532;
+        --color-error: #cf2d56;
+        --color-success: #1f8a65;
+
+        --color-thinking: #dfa88f;
+        --color-grep: #9fc9a2;
+        --color-read: #9fbbe0;
+        --color-edit: #c0a8dd;
+
+        --border-soft: oklab(0.263084 -0.00230259 0.0124794 / 0.1);
+        --border-medium: oklab(0.263084 -0.00230259 0.0124794 / 0.2);
+        --border-strong: rgba(38, 37, 30, 0.55);
+
+        --shadow-card:
+          rgba(0, 0, 0, 0.14) 0px 28px 70px,
+          rgba(0, 0, 0, 0.1) 0px 14px 32px,
+          oklab(0.263084 -0.00230259 0.0124794 / 0.1) 0px 0px 0px 1px;
+        --shadow-ambient:
+          rgba(0, 0, 0, 0.02) 0px 0px 16px,
+          rgba(0, 0, 0, 0.008) 0px 0px 8px;
+
+        --font-display:
+          'Be Vietnam Pro', 'Inter Tight', 'Helvetica Neue', Helvetica, Arial,
+          system-ui, sans-serif;
+        --font-body:
+          'Lora', 'Iowan Old Style', 'Palatino Linotype', 'URW Palladio L',
+          P052, ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+        --font-mono:
+          'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco,
+          Consolas, 'Liberation Mono', 'Courier New', monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: var(--color-cream);
+        color: var(--color-dark);
+        font-family: var(--font-display);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        overflow: hidden;
+      }
+
+      /* ===== Deck wrapper ===== */
+      .deck {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      /* ===== Slide ===== */
+      .slide {
+        position: absolute;
+        inset: 0;
+        padding: 64px 80px 96px;
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        animation: fade 0.4s ease;
+      }
+      .slide.active {
+        display: flex;
+      }
+      @keyframes fade {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* ===== Typography ===== */
+      h1.display {
+        font-size: clamp(48px, 6vw, 86px);
+        line-height: 1.05;
+        letter-spacing: -0.03em;
+        font-weight: 600;
+        margin: 0 0 24px;
+      }
+      h2.section {
+        font-size: clamp(34px, 3.6vw, 54px);
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        font-weight: 600;
+        margin: 0 0 16px;
+      }
+      h3.sub {
+        font-size: clamp(22px, 1.8vw, 28px);
+        line-height: 1.25;
+        letter-spacing: -0.01em;
+        font-weight: 600;
+        margin: 0 0 12px;
+      }
+      p.lead {
+        font-family: var(--font-body);
+        font-size: clamp(18px, 1.4vw, 22px);
+        line-height: 1.55;
+        max-width: 70ch;
+        color: rgba(38, 37, 30, 0.82);
+        margin: 0 0 12px;
+      }
+      .eyebrow {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.18em;
+        color: var(--color-orange);
+        margin-bottom: 16px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .eyebrow::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--color-orange);
+        display: inline-block;
+      }
+
+      /* ===== Pill / chip ===== */
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: var(--color-surface-300);
+        border: 1px solid var(--border-soft);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        color: var(--color-dark);
+      }
+      .pill.dark {
+        background: var(--color-dark);
+        color: var(--color-cream);
+        border-color: var(--color-dark);
+      }
+      .pill.orange {
+        background: var(--color-orange);
+        color: white;
+        border-color: var(--color-orange);
+      }
+
+      /* ===== Cards ===== */
+      .grid {
+        display: grid;
+        gap: 18px;
+      }
+      .grid.cols-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .grid.cols-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .grid.cols-4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+      .card {
+        background: var(--color-surface-100);
+        border: 1px solid var(--border-soft);
+        border-radius: 18px;
+        padding: 20px 22px;
+      }
+      .card.elev {
+        background: white;
+        box-shadow: var(--shadow-ambient);
+      }
+      .card .label {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(38, 37, 30, 0.6);
+        margin-bottom: 6px;
+      }
+      .card h4 {
+        font-size: 18px;
+        margin: 0 0 6px;
+        letter-spacing: -0.01em;
+      }
+      .card p {
+        font-family: var(--font-body);
+        font-size: 15px;
+        line-height: 1.5;
+        margin: 0;
+        color: rgba(38, 37, 30, 0.78);
+      }
+
+      /* ===== Code blocks ===== */
+      pre,
+      code {
+        font-family: var(--font-mono);
+      }
+      pre.code {
+        background: var(--color-dark);
+        color: #f0eeea;
+        padding: 16px 18px;
+        border-radius: 14px;
+        font-size: 13px;
+        line-height: 1.55;
+        overflow: auto;
+        margin: 0;
+        border: 1px solid var(--color-dark);
+      }
+      pre.code .k {
+        color: #dfa88f;
+      }
+      pre.code .s {
+        color: #9fc9a2;
+      }
+      pre.code .c {
+        color: #8a8880;
+        font-style: italic;
+      }
+      pre.code .v {
+        color: #9fbbe0;
+      }
+      pre.code .p {
+        color: #c0a8dd;
+      }
+      code.inline {
+        background: var(--color-surface-300);
+        padding: 2px 6px;
+        border-radius: 6px;
+        border: 1px solid var(--border-soft);
+        font-size: 0.9em;
+      }
+
+      /* ===== Tree ===== */
+      .tree {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        line-height: 1.65;
+        background: var(--color-surface-100);
+        border: 1px solid var(--border-soft);
+        border-radius: 14px;
+        padding: 18px 22px;
+        white-space: pre;
+        color: var(--color-dark);
+      }
+      .tree .dim {
+        color: rgba(38, 37, 30, 0.5);
+      }
+      .tree .ac {
+        color: var(--color-orange);
+      }
+
+      /* ===== Severity badges ===== */
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        font-weight: 600;
+      }
+      .badge.block {
+        background: rgba(207, 45, 86, 0.12);
+        color: var(--color-error);
+      }
+      .badge.warn {
+        background: rgba(192, 133, 50, 0.16);
+        color: var(--color-gold);
+      }
+      .badge.sug {
+        background: rgba(31, 138, 101, 0.14);
+        color: var(--color-success);
+      }
+
+      /* ===== Table ===== */
+      table.matrix {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      table.matrix th,
+      table.matrix td {
+        text-align: left;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border-soft);
+      }
+      table.matrix th {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(38, 37, 30, 0.7);
+        font-weight: 600;
+      }
+      table.matrix td.prio {
+        font-family: var(--font-mono);
+        color: var(--color-orange);
+      }
+
+      /* ===== Steps / timeline ===== */
+      .steps {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .step {
+        display: grid;
+        grid-template-columns: 44px 1fr;
+        gap: 14px;
+        align-items: start;
+        background: var(--color-surface-100);
+        border: 1px solid var(--border-soft);
+        border-radius: 14px;
+        padding: 14px 16px;
+      }
+      .step .num {
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        background: var(--color-dark);
+        color: var(--color-cream);
+        font-family: var(--font-mono);
+        font-size: 13px;
+        display: grid;
+        place-items: center;
+      }
+      .step h4 {
+        margin: 0 0 4px;
+        font-size: 16px;
+      }
+      .step p {
+        margin: 0;
+        font-family: var(--font-body);
+        font-size: 14px;
+        line-height: 1.5;
+        color: rgba(38, 37, 30, 0.78);
+      }
+
+      /* ===== Header / footer chrome ===== */
+      .chrome-top {
+        position: absolute;
+        top: 22px;
+        left: 80px;
+        right: 80px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(38, 37, 30, 0.55);
+      }
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .brand .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: var(--color-orange);
+        display: inline-block;
+      }
+
+      .chrome-bottom {
+        position: absolute;
+        bottom: 22px;
+        left: 80px;
+        right: 80px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        color: rgba(38, 37, 30, 0.55);
+      }
+      .progress {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        height: 3px;
+        background: var(--color-orange);
+        transition: width 0.3s ease;
+      }
+
+      .nav {
+        position: absolute;
+        bottom: 50px;
+        right: 80px;
+        display: flex;
+        gap: 8px;
+      }
+      .nav button {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        background: var(--color-cream);
+        color: var(--color-dark);
+        border: 1px solid var(--border-medium);
+        padding: 8px 12px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .nav button:hover {
+        background: var(--color-dark);
+        color: var(--color-cream);
+        border-color: var(--color-dark);
+      }
+      .nav button:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+      }
+
+      /* ===== Hero shapes ===== */
+      .hero-logo {
+        position: absolute;
+        right: 164px;
+        top: 25%;
+        width: min(34vw, 430px);
+        aspect-ratio: 1 / 1;
+        filter: drop-shadow(0 24px 48px rgba(38, 37, 30, 0.25));
+      }
+      .hero-logo img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: contain;
+      }
+
+      /* ===== Two-col layout ===== */
+      .two-col {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 36px;
+        align-items: start;
+      }
+
+      /* ===== Lists ===== */
+      ul.dotted {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        font-family: var(--font-body);
+        font-size: 16px;
+        line-height: 1.65;
+        color: rgba(38, 37, 30, 0.85);
+      }
+      ul.dotted li {
+        padding-left: 22px;
+        position: relative;
+        margin-bottom: 6px;
+      }
+      ul.dotted li::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0.7em;
+        width: 8px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--color-orange);
+      }
+
+      /* ===== Compact KPI row ===== */
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 14px;
+        margin-top: 24px;
+      }
+      .kpi {
+        background: white;
+        border: 1px solid var(--border-soft);
+        border-radius: 16px;
+        padding: 18px 20px;
+        box-shadow: var(--shadow-ambient);
+      }
+      .kpi .num {
+        font-size: 36px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1;
+        margin-bottom: 6px;
+      }
+      .kpi .desc {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: rgba(38, 37, 30, 0.65);
+      }
+
+      /* ===== Slide-specific ===== */
+      .slide-cover {
+        background:
+          radial-gradient(at 80% 20%, rgba(245, 78, 0, 0.08), transparent 50%),
+          radial-gradient(at 20% 80%, rgba(192, 133, 50, 0.08), transparent 50%),
+          var(--color-cream);
+      }
+
+      .slide-end h1 {
+        font-size: clamp(60px, 7vw, 110px);
+      }
+
+      .arrow {
+        display: inline-block;
+        transform: translateY(-1px);
+      }
+
+      /* small screens */
+      @media (max-width: 900px) {
+        .slide {
+          padding: 56px 28px 80px;
+        }
+        .chrome-top,
+        .chrome-bottom,
+        .nav {
+          left: 28px;
+          right: 28px;
+        }
+        .nav {
+          right: 28px;
+        }
+        .grid.cols-3,
+        .grid.cols-4,
+        .two-col {
+          grid-template-columns: 1fr;
+        }
+        .kpis {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .hero-logo {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="deck" id="deck">
+      <!-- Top chrome -->
+      <div class="chrome-top">
+        <div class="brand">
+          <span class="dot"></span>
+          <span>Nexaware · HiepNN</span>
+        </div>
+        <div id="slide-title">Cover</div>
+      </div>
+
+      <!-- =========================================================
+        SLIDE 1 — COVER
+        ========================================================= -->
+      <section class="slide slide-cover active" data-title="Mở đầu">
+        <div style="max-width: 60ch; position: relative; z-index: 2">
+          <span class="eyebrow">Cursor guild · Apr 2026 · HiepNN</span>
+          <h1 class="display">
+            Cursor Rules<br />&amp; Workflow
+          </h1>
+          <p class="lead">
+            Cách Cursor đọc <code class="inline">.cursorrules</code>,
+            <code class="inline">.cursor/rules/</code>,
+            <code class="inline">.cursor/skills/</code> để dẫn dắt AI agent — và
+            cách bạn sử dụng nó hiệu quả trong project Next.js của team.
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 24px">
+            <span class="pill dark">Next.js 16</span>
+            <span class="pill">React 19</span>
+            <span class="pill">MUI v9</span>
+            <span class="pill">TypeScript 5</span>
+            <span class="pill orange">AI-first DX</span>
+          </div>
+        </div>
+        <div class="hero-logo" aria-hidden="true">
+          <img src="./CUBE_2D_LIGHT.svg" alt="Cursor IDE logo" />
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 2 — Agenda
+        ========================================================= -->
+      <section class="slide" data-title="Nội dung">
+        <span class="eyebrow">Agenda</span>
+        <h2 class="section">Nội dung chính</h2>
+        <div class="grid cols-3" style="margin-top: 24px">
+          <div class="card">
+            <div class="label">01</div>
+            <h4>Cursor Rules là gì?</h4>
+            <p>
+              Hiểu vai trò của <code class="inline">.cursorrules</code>,
+              <code class="inline">.cursor/rules/</code>,
+              <code class="inline">.cursor/skills/</code> và
+              <code class="inline">.cursorignore</code>.
+            </p>
+          </div>
+       
+          <div class="card">
+            <div class="label">02</div>
+            <h4>Cách thực thi lệnh</h4>
+            <p>
+              Slash commands (<code class="inline">/review-code-web</code>),
+              gates kiểm tra trước khi báo done.
+            </p>
+          </div>
+          <div class="card">
+            <div class="label">03</div>
+            <h4>Dùng Cursor hiệu quả</h4>
+            <p>
+              Mẹo viết prompt, sử dụng @file, scope hợp lý, kết hợp git workflow
+              và CI để tăng tốc team.
+            </p>
+          </div>
+        </div>
+        <div class="kpis">
+          <div class="kpi">
+            <div class="num">1</div>
+            <div class="desc">.cursorrules root</div>
+          </div>
+          <div class="kpi">
+            <div class="num">5</div>
+            <div class="desc">rule files (priority)</div>
+          </div>
+          <div class="kpi">
+            <div class="num">3</div>
+            <div class="desc">skills tái sử dụng</div>
+          </div>
+          <div class="kpi">
+            <div class="num">4</div>
+            <div class="desc">automated gates</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 3 — Cursor là gì
+        ========================================================= -->
+      <section class="slide" data-title="Cursor là gì">
+        <div class="two-col">
+          <div>
+            <span class="eyebrow">Bối cảnh</span>
+            <h2 class="section">Cursor: IDE đặt AI làm trung tâm</h2>
+            <p class="lead">
+              Cursor là một fork của VS Code, tích hợp sẵn AI agent có khả năng
+              đọc / sửa / thực thi trên codebase của bạn. Để agent làm đúng theo
+              quy chuẩn của team, ta dạy nó qua các <strong>rule files</strong>
+              được commit cùng repository.
+            </p>
+            <ul class="dotted">
+              <li>
+                AI agent chạy trong cùng workspace với developer — đọc file,
+                chạy <code class="inline">npm</code>, gọi git như một người thật.
+              </li>
+              <li>
+                Mỗi prompt được nạp kèm: rules đang áp dụng, file đang mở, diff
+                hiện tại, lỗi linter và hooks.
+              </li>
+              <li>
+                Quy tắc rõ ràng = đầu ra ổn định, không bị "drift" sau mỗi lần
+                refactor.
+              </li>
+            </ul>
+          </div>
+          <div>
+            <div class="card elev" style="padding: 24px">
+              <div class="label">Lifecycle 1 prompt</div>
+              <h3 class="sub" style="margin-top: 8px">User → Agent → Code</h3>
+              <div class="steps" style="margin-top: 14px">
+                <div class="step">
+                  <div class="num">1</div>
+                  <div>
+                    <h4>User prompt</h4>
+                    <p>"Thêm trang /stages với danh sách dạng card."</p>
+                  </div>
+                </div>
+                <div class="step">
+                  <div class="num">2</div>
+                  <div>
+                    <h4>Cursor nạp context</h4>
+                    <p>
+                      .cursorrules + rules/* + skills phù hợp + open files +
+                      DESIGN.md.
+                    </p>
+                  </div>
+                </div>
+                <div class="step">
+                  <div class="num">3</div>
+                  <div>
+                    <h4>Agent thực thi tool calls</h4>
+                    <p>Read, Grep, Edit, Shell — bị filter bởi .cursorignore.</p>
+                  </div>
+                </div>
+                <div class="step">
+                  <div class="num">4</div>
+                  <div>
+                    <h4>Gates trước khi "done"</h4>
+                    <p>lint · format:check · build · tests phải pass.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 4 — Bản đồ cấu hình
+        ========================================================= -->
+      <section class="slide" data-title="Bản đồ cấu hình">
+        <span class="eyebrow">Cấu trúc thư mục</span>
+        <h2 class="section">Bản đồ cấu hình Cursor trong repo</h2>
+        <div class="two-col" style="margin-top: 12px">
+          <div class="tree">
+.<span class="dim"> # workspace root</span>
+├── <span class="ac">.cursorrules</span>           <span class="dim"># 1. Source of truth — nạp đầu tiên</span>
+├── <span class="ac">.cursorignore</span>          <span class="dim"># 2. File AI bị cấm đọc</span>
+├── <span class="ac">.cursor/</span>
+│   ├── <span class="ac">rules/</span>             <span class="dim"># 3. Rules có priority (mandatory)</span>
+│   │   ├── index.md
+│   │   ├── security.md
+│   │   ├── code-style.md
+│   │   ├── web.md
+│   │   └── git-workflow.md
+│   └── <span class="ac">skills/</span>            <span class="dim"># 4. Knowledge module tái sử dụng</span>
+│       ├── review-code/
+│       ├── next-best-practices/
+│       └── mui-design-patterns/
+├── <span class="ac">DESIGN.md</span>              <span class="dim"># 5. Business + architectural truth</span>
+└── src/                  <span class="dim"># Code thực tế</span>
+          </div>
+          <div>
+            <div class="card">
+              <div class="label">Thứ tự ưu tiên khi xung đột</div>
+              <h3 class="sub" style="margin-top: 6px">Cao → Thấp</h3>
+              <ol style="font-family: var(--font-body); line-height: 1.7; padding-left: 18px; color: rgba(38,37,30,0.85)">
+                <li><code class="inline">.cursorrules</code> + <code class="inline">DESIGN.md</code> (business intent)</li>
+                <li><code class="inline">security.md</code></li>
+                <li><code class="inline">code-style.md</code></li>
+                <li><code class="inline">web.md</code></li>
+                <li><code class="inline">git-workflow.md</code></li>
+                <li>Skills (chỉ áp dụng khi khớp scope)</li>
+              </ol>
+              <p style="font-family: var(--font-body); font-size: 14px; margin-top: 14px; color: rgba(38,37,30,0.7)">
+                Khi 2 rule mâu thuẫn, rule cao hơn thắng. Nguyên tắc "Security first" không bao giờ bị đánh đổi vì tốc độ.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 5 — .cursorrules
+        ========================================================= -->
+      <section class="slide" data-title=".cursorrules">
+        <span class="eyebrow">File 1 / 4</span>
+        <h2 class="section"><code class="inline">.cursorrules</code> — Document-First Context</h2>
+        <p class="lead">
+          File markdown ở root, được Cursor <strong>tự động nạp</strong> vào
+          mỗi cuộc trò chuyện. Đặt ra quy tắc cấp cao nhất mà agent phải tôn trọng.
+        </p>
+        <div class="two-col" style="margin-top: 18px">
+          <div>
+            <h3 class="sub">Quy tắc cốt lõi của project</h3>
+            <ul class="dotted">
+              <li>
+                <strong>Đọc <code class="inline">DESIGN.md</code> trước</strong>
+                khi viết / sửa code. Thiếu thì DỪNG, hỏi user thay vì đoán.
+              </li>
+              <li>
+                <strong>Login/Logout</strong> dùng Global State; Session Storage
+                chỉ là fallback có rationale rõ ràng.
+              </li>
+              <li>
+                Áp dụng theo thứ tự: <code class="inline">security.md</code> →
+                <code class="inline">code-style.md</code> →
+                <code class="inline">web.md</code> →
+                <code class="inline">git-workflow.md</code>.
+              </li>
+              <li>
+                Không được report "done" nếu chưa pass:
+                <code class="inline">lint</code>,
+                <code class="inline">format:check</code>,
+                <code class="inline">build</code>, tests.
+              </li>
+              <li>
+                Code và DESIGN.md xung đột? → <strong>Code phải align với DESIGN.md.</strong>
+              </li>
+            </ul>
+          </div>
+          <div>
+            <pre class="code"><span class="c"># 1) Document-First Context (Mandatory)</span>
+- Before writing or modifying application code,
+  read <span class="s">`DESIGN.md`</span> for architectural and
+  business constraints.
+- If DESIGN.md is missing or incomplete →
+  <span class="p">stop</span> implementation and request clarification.
+
+<span class="c"># 3) Task Completion Policy (Mandatory)</span>
+- AI must <span class="p">not</span> report implementation as complete
+  until all relevant verification gates pass:
+  <span class="v">npm run lint</span>
+  <span class="v">npm run format:check</span>
+  <span class="v">npm run build</span>
+  Relevant automated tests for changed behavior</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 6 — .cursor/rules/ priority
+        ========================================================= -->
+      <section class="slide" data-title="Rules priority">
+        <span class="eyebrow">File 2 / 4</span>
+        <h2 class="section"><code class="inline">.cursor/rules/</code> — Mandatory rules có priority</h2>
+        <p class="lead">
+          Mỗi file là 1 domain. Tất cả đều <strong>always apply</strong>. Khi xung đột, file ở priority cao hơn thắng.
+        </p>
+        <table class="matrix" style="margin-top: 12px">
+          <thead>
+            <tr>
+              <th>Priority</th>
+              <th>File</th>
+              <th>Scope</th>
+              <th>Tóm tắt</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="prio">1</td>
+              <td><code class="inline">security.md</code></td>
+              <td>All files</td>
+              <td>Secrets, auth, CORS, input validation, rate limiting.</td>
+            </tr>
+            <tr>
+              <td class="prio">2</td>
+              <td><code class="inline">harness-engineering.md</code></td>
+              <td>AI workflow</td>
+              <td>Markdown source of truth, evaluation gates, task flow.</td>
+            </tr>
+            <tr>
+              <td class="prio">3</td>
+              <td><code class="inline">code-style.md</code></td>
+              <td>All TS/JS</td>
+              <td>Naming, formatting, error handling, type safety.</td>
+            </tr>
+            <tr>
+              <td class="prio">4</td>
+              <td><code class="inline">web.md</code></td>
+              <td><code class="inline">src/**</code></td>
+              <td>Next.js, MUI, Tailwind, Axios conventions.</td>
+            </tr>
+            <tr>
+              <td class="prio">5</td>
+              <td><code class="inline">git-workflow.md</code></td>
+              <td>Commits / PRs</td>
+              <td>Branching, conventional commits, CI/CD.</td>
+            </tr>
+          </tbody>
+        </table>
+        <div style="display: flex; gap: 10px; margin-top: 22px; flex-wrap: wrap">
+          <span class="pill dark">Security first</span>
+          <span class="pill">Type safety: no <code style="color:inherit">any</code></span>
+          <span class="pill">Minimal surface</span>
+          <span class="pill">Fail loudly</span>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 7 — security.md
+        ========================================================= -->
+      <section class="slide" data-title="security.md">
+        <span class="eyebrow">Priority 1 — security.md</span>
+        <h2 class="section">Bảo mật là rule không thể trade-off</h2>
+        <div class="grid cols-2" style="margin-top: 18px">
+          <div class="card">
+            <div class="label">Secrets &amp; credentials</div>
+            <ul class="dotted" style="font-size: 15px">
+              <li>Không commit <code class="inline">.env</code>, token, API key.</li>
+              <li>secretlint chạy ở pre-commit — <strong>không</strong> bypass bằng <code class="inline">--no-verify</code>.</li>
+              <li>Không log token, password, PII (dùng Pino redact).</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="label">Auth &amp; resource ownership</div>
+            <ul class="dotted" style="font-size: 15px">
+              <li>Không skip auth middleware để "tiện".</li>
+              <li>Sau khi auth, vẫn phải verify ownership của resource.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="label">Input validation</div>
+            <ul class="dotted" style="font-size: 15px">
+              <li>Validate input ở API boundary (Fastify JSON schema).</li>
+              <li>Không concat SQL — dùng Prisma parameterized queries.</li>
+              <li>Set <code class="inline">bodyLimit</code> cho upload routes.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="label">CORS &amp; rate limiting</div>
+            <ul class="dotted" style="font-size: 15px">
+              <li>Không dùng wildcard <code class="inline">*</code> ở production.</li>
+              <li>Stricter rate limit cho login / password reset.</li>
+              <li>Trả <code class="inline">429</code> kèm <code class="inline">Retry-After</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 8 — code-style.md
+        ========================================================= -->
+      <section class="slide" data-title="code-style.md">
+        <span class="eyebrow">Priority 3 — code-style.md</span>
+        <h2 class="section">TypeScript discipline &amp; naming</h2>
+        <div class="two-col" style="margin-top: 16px">
+          <div>
+            <h3 class="sub">Quy tắc must-follow</h3>
+            <ul class="dotted">
+              <li><code class="inline">strict: true</code>, <code class="inline">strictNullChecks: true</code>.</li>
+              <li>Không dùng <code class="inline">any</code> → dùng <code class="inline">unknown</code> + type guard.</li>
+              <li>Tránh <code class="inline">as</code> — ưu tiên type guard / discriminated union.</li>
+              <li>Function tối đa 3 params; nhiều hơn → options object.</li>
+              <li>Boolean prefix: <code class="inline">is/has/should/can</code>.</li>
+              <li>Handler prefix: <code class="inline">handleClick</code>, <code class="inline">handleSubmit</code>.</li>
+              <li>Path alias <code class="inline">@/...</code> thay cho <code class="inline">../../</code>.</li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="sub">Error handling</h3>
+            <pre class="code"><span class="c">// ❌ Anti-pattern</span>
+<span class="k">function</span> getUser(id: string) {
+  <span class="k">try</span> {
+    <span class="k">return</span> db.user.find(id);
+  } <span class="k">catch</span> (e) {
+    <span class="c">// nuốt lỗi → bị BLOCK</span>
+  }
+}
+
+<span class="c">// ✅ Result pattern (server)</span>
+<span class="k">type</span> Result&lt;T&gt; =
+  | { ok: <span class="v">true</span>; data: T }
+  | { ok: <span class="v">false</span>; error: Error };
+
+<span class="k">async function</span> getUser(id: string)
+  : Promise&lt;Result&lt;User&gt;&gt; {
+  <span class="k">try</span> {
+    <span class="k">const</span> data = <span class="k">await</span> db.user.find(id);
+    <span class="k">return</span> { ok: <span class="v">true</span>, data };
+  } <span class="k">catch</span> (cause) {
+    <span class="k">return</span> {
+      ok: <span class="v">false</span>,
+      error: <span class="k">new</span> Error(<span class="s">'user.notFound'</span>, { cause }),
+    };
+  }
+}</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 9 — web.md
+        ========================================================= -->
+      <section class="slide" data-title="web.md">
+        <span class="eyebrow">Priority 4 — web.md</span>
+        <h2 class="section">Next.js 16 + MUI v9 + Tailwind v4</h2>
+        <div class="grid cols-3" style="margin-top: 16px">
+          <div class="card">
+            <div class="label">Next.js App Router</div>
+            <h4>Server Component default</h4>
+            <p>
+              Chỉ thêm <code class="inline">'use client'</code> khi cần state /
+              event / browser API. Dùng <code class="inline">next/navigation</code>,
+              KHÔNG <code class="inline">react-router-dom</code>.
+            </p>
+          </div>
+          <div class="card">
+            <div class="label">MUI v9</div>
+            <h4>Component cho UI tương tác</h4>
+            <p>
+              File import MUI phải có <code class="inline">'use client'</code>.
+              Dùng <code class="inline">sx</code> chỉ cho theme override, KHÔNG
+              cho layout.
+            </p>
+          </div>
+          <div class="card">
+            <div class="label">Tailwind v4</div>
+            <h4>Layout, spacing, responsive</h4>
+            <p>
+              Utility-first. Dùng cho <code class="inline">flex</code>,
+              <code class="inline">grid</code>, <code class="inline">gap-*</code>,
+              breakpoints. Không override MUI internals.
+            </p>
+          </div>
+          <div class="card">
+            <div class="label">Axios</div>
+            <h4>1 base instance + service per domain</h4>
+            <p>
+              <code class="inline">src/services/axios.ts</code> +
+              <code class="inline">*.service.ts</code>. Gọi service trong
+              <code class="inline">useEffect</code> / hook, không ở module level.
+            </p>
+          </div>
+          <div class="card">
+            <div class="label">Components</div>
+            <h4>elements / widgets / pages</h4>
+            <p>
+              Atomic → Feature block → Page composition. 1 component / file,
+              named export, props interface inline hoặc trong
+              <code class="inline">src/types/</code>.
+            </p>
+          </div>
+          <div class="card">
+            <div class="label">Theme &amp; tokens</div>
+            <h4>Mở rộng <code class="inline">src/theme.ts</code></h4>
+            <p>
+              KHÔNG hardcode màu inline. CSS variables → Tailwind tokens qua
+              <code class="inline">@theme inline</code> trong
+              <code class="inline">globals.css</code>.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 10 — git-workflow.md
+        ========================================================= -->
+      <section class="slide" data-title="git-workflow.md">
+        <span class="eyebrow">Priority 5 — git-workflow.md</span>
+        <h2 class="section">Branching, commits &amp; CI/CD</h2>
+        <div class="two-col" style="margin-top: 16px">
+          <div>
+            <h3 class="sub">Branch &amp; commit</h3>
+            <ul class="dotted">
+              <li>Main: <code class="inline">main</code>.</li>
+              <li>Feature: <code class="inline">feat/description</code>.</li>
+              <li>Fix: <code class="inline">fix/description</code>.</li>
+              <li>Hotfix: <code class="inline">hotfix/description</code>.</li>
+              <li>
+                Conventional commits: <code class="inline">feat:</code>,
+                <code class="inline">fix:</code>,
+                <code class="inline">refactor:</code>,
+                <code class="inline">docs:</code>,
+                <code class="inline">chore:</code>.
+              </li>
+              <li>1 commit = 1 logical change.</li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="sub">Hooks &amp; CI tự động</h3>
+            <pre class="code"><span class="c"># pre-commit (Husky + lint-staged)</span>
+<span class="v">eslint</span> · <span class="v">prettier</span> · <span class="v">tsc</span> · <span class="v">secretlint</span>
+
+<span class="c"># PR convention</span>
+<span class="k">title</span>: feat: thêm trang /stages
+<span class="k">body</span>:
+  ## Summary
+  ...
+  ## Test plan
+  - [ ] npm run lint
+  - [ ] npm run build
+  - [ ] manual QA route /stages
+
+<span class="c"># CI</span>
+PR labeled <span class="s">"tested"</span> → trigger test suite
+merge to main/staging/production → auto deploy</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 11 — Skills
+        ========================================================= -->
+      <section class="slide" data-title="Skills">
+        <span class="eyebrow">.cursor/skills/</span>
+        <h2 class="section">Skills — Knowledge module tái sử dụng</h2>
+        <p class="lead">
+          Khác với rules (always apply), <strong>skills</strong> chỉ được kích hoạt khi context phù hợp
+          hoặc được user gọi tường minh. Mỗi skill là 1 thư mục có
+          <code class="inline">SKILL.md</code> với YAML frontmatter.
+        </p>
+        <div class="grid cols-3" style="margin-top: 18px">
+          <div class="card">
+            <div class="label">user-invocable: true</div>
+            <h4>review-code</h4>
+            <p style="margin-bottom: 10px">
+              Review production-grade theo <code class="inline">security</code>,
+              <code class="inline">code-style</code>, <code class="inline">web</code>.
+              Output 3 mức:
+            </p>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap">
+              <span class="badge block">Block</span>
+              <span class="badge warn">Warning</span>
+              <span class="badge sug">Suggest</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="label">user-invocable: false</div>
+            <h4>next-best-practices</h4>
+            <p>
+              File conventions, RSC boundaries, async params, route handlers,
+              metadata, image/font, suspense, hydration. Auto kích hoạt khi sửa
+              code Next.js.
+            </p>
+          </div>
+          <div class="card">
+            <div class="label">user-invocable: false</div>
+            <h4>mui-design-patterns</h4>
+            <p>
+              Snippet sẵn cho Button, TextField, Dialog, Card, Grid, AppBar...
+              Theo MUI v9 + theme của project.
+            </p>
+          </div>
+        </div>
+        <p class="lead" style="margin-top: 22px">
+          → Skills tránh việc <em>copy-paste</em> kiến thức trong mỗi prompt; team chỉ cần update 1 file là cả AI lẫn người mới đều hưởng lợi.
+        </p>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 12 — .cursorignore
+        ========================================================= -->
+      <section class="slide" data-title=".cursorignore">
+        <span class="eyebrow">File 4 / 4</span>
+        <h2 class="section"><code class="inline">.cursorignore</code> — Bảo vệ context window</h2>
+        <div class="two-col" style="margin-top: 16px">
+          <div>
+            <p class="lead">
+              Hoạt động giống <code class="inline">.gitignore</code> nhưng cho AI: file ignored sẽ
+              <strong>không</strong> được index, không được Read/Grep, và không bị gửi ra cloud model.
+            </p>
+            <h3 class="sub" style="margin-top: 12px">Lợi ích</h3>
+            <ul class="dotted">
+              <li>Không leak <code class="inline">.env</code> hoặc credential.</li>
+              <li>Giảm noise: AI không bị phân tâm bởi <code class="inline">node_modules</code>, <code class="inline">.next</code>, <code class="inline">dist</code>.</li>
+              <li>Tăng tốc: ít file cần index = response nhanh hơn.</li>
+            </ul>
+          </div>
+          <div>
+            <pre class="code"><span class="c"># Build &amp; dependency artifacts</span>
+node_modules/
+.next/
+out/
+dist/
+build/
+coverage/
+.turbo/
+.cache/
+
+<span class="c"># Logs</span>
+*.log
+npm-debug.log*
+
+<span class="c"># Secrets — NEVER index</span>
+.env
+.env.*
+!.env.example
+
+<span class="c"># OS &amp; IDE noise</span>
+.DS_Store
+Thumbs.db
+.git/
+.idea/
+.vscode/
+*.tsbuildinfo</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 13 — Cách Cursor đọc rules
+        ========================================================= -->
+      <section class="slide" data-title="Cursor đọc rules">
+        <span class="eyebrow">Cách hoạt động</span>
+        <h2 class="section">Một prompt được xử lý như thế nào?</h2>
+        <div class="steps" style="margin-top: 16px; max-width: 100ch">
+          <div class="step">
+            <div class="num">1</div>
+            <div>
+              <h4>User gửi prompt</h4>
+              <p>Cursor capture luôn: file đang mở, vùng selection, terminal output, lỗi linter, git status.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="num">2</div>
+            <div>
+              <h4>Inject rules</h4>
+              <p>
+                <code class="inline">.cursorrules</code> + tất cả file
+                <code class="inline">.cursor/rules/*.md</code> được nạp vào system prompt theo priority.
+              </p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="num">3</div>
+            <div>
+              <h4>Filter file qua <code class="inline">.cursorignore</code></h4>
+              <p>Mọi tool call (Read, Grep, Glob) bị block trên file ignored — bảo vệ secrets &amp; giảm noise.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="num">4</div>
+            <div>
+              <h4>Match skill phù hợp</h4>
+              <p>
+                Nếu prompt liên quan Next.js → load <code class="inline">next-best-practices</code>. Nếu nói "review" → load <code class="inline">review-code</code>.
+              </p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="num">5</div>
+            <div>
+              <h4>Agent loop: plan → tool → verify</h4>
+              <p>Read DESIGN.md → search code → edit → chạy <code class="inline">npm run lint &amp;&amp; build</code> → đọc lỗi → fix tiếp.</p>
+            </div>
+          </div>
+          <div class="step">
+            <div class="num">6</div>
+            <div>
+              <h4>Báo cáo có evidence</h4>
+              <p>
+                Theo Task Completion Policy: chỉ "done" khi gates pass. Nếu fail, status =
+                <strong>in-progress</strong> + lý do + next action.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 14 — Slash commands
+        ========================================================= -->
+      <section class="slide" data-title="Slash commands">
+        <span class="eyebrow">Cách thực thi lệnh</span>
+        <h2 class="section">Slash commands &amp; user-invocable skills</h2>
+        <div class="two-col" style="margin-top: 16px">
+          <div>
+            <h3 class="sub">Lệnh registered trong project</h3>
+            <table class="matrix">
+              <thead>
+                <tr>
+                  <th>Command</th>
+                  <th>Mô tả</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code class="inline">/review-code-web</code></td>
+                  <td>
+                    Review codebase theo <code class="inline">security</code>,
+                    <code class="inline">code-style</code>,
+                    <code class="inline">web</code>; output 3 severity.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <h3 class="sub" style="margin-top: 24px">Cách kích hoạt skill</h3>
+            <ul class="dotted">
+              <li>Gõ <code class="inline">/</code> trong chat → autocomplete commands.</li>
+              <li>Hoặc viết tự nhiên: <em>"review file này theo rules của project"</em>.</li>
+              <li>Skill <code class="inline">user-invocable: false</code> → tự kích hoạt theo context, không gọi tay.</li>
+            </ul>
+          </div>
+          <div>
+            <h3 class="sub">Output mẫu của <code class="inline">/review-code-web</code></h3>
+            <pre class="code"><span class="c">## Code Review — src/components/widgets/StageCard.tsx</span>
+
+### 🔴 BLOCK
+- [SECURITY] Token được log ra console
+  → StageCard.tsx:42
+  Fix: xoá console.log; dùng Pino redact nếu cần debug.
+
+- [CODE-STYLE] Sử dụng <span class="v">any</span> cho stage
+  → StageCard.tsx:18
+  Fix: tạo type Stage trong src/types/stage.ts.
+
+### 🟡 WARNING
+- [WEB] Axios call ở module level
+  → StageCard.tsx:8
+  Fix: chuyển vào hook useStages().
+
+### 🟢 SUGGEST
+- [CODE-STYLE] Import dùng <span class="s">'../../services'</span>
+  → StageCard.tsx:5
+  Fix: đổi sang <span class="s">'@/services/...'</span>.
+
+---
+Total: 2 block · 1 warning · 1 suggest</pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 15 — Verification gates
+        ========================================================= -->
+      <section class="slide" data-title="Verification gates">
+        <span class="eyebrow">Task Completion Policy</span>
+        <h2 class="section">4 gates phải pass trước khi báo "done"</h2>
+        <div class="grid cols-4" style="margin-top: 22px">
+          <div class="card elev">
+            <div class="label">Gate 1</div>
+            <h4>npm run lint</h4>
+            <p>ESLint 9 + eslint-config-next. Bắt typo, anti-pattern, import order.</p>
+          </div>
+          <div class="card elev">
+            <div class="label">Gate 2</div>
+            <h4>npm run format:check</h4>
+            <p>Prettier (single quote JS, 2-space, no trailing comma) + Tailwind class order.</p>
+          </div>
+          <div class="card elev">
+            <div class="label">Gate 3</div>
+            <h4>npm run build</h4>
+            <p>TypeScript strict + Next.js production build. Bắt type lỗi và RSC boundary.</p>
+          </div>
+          <div class="card elev">
+            <div class="label">Gate 4</div>
+            <h4>Automated tests</h4>
+            <p>Test cho behavior thay đổi. Nếu không có test → ghi rõ rationale.</p>
+          </div>
+        </div>
+        <div class="card" style="margin-top: 24px; background: var(--color-dark); color: var(--color-cream); border-color: var(--color-dark)">
+          <div class="label" style="color: var(--color-thinking)">Quy tắc vàng</div>
+          <p style="color: rgba(255,255,255,0.85); font-family: var(--font-body); font-size: 17px; margin-top: 6px">
+            Nếu bất kỳ gate nào fail → giữ status <strong>in-progress</strong>, báo cáo
+            <em>failure reason</em> + <em>next action</em>. Không bao giờ
+            <code class="inline" style="background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2); color: inherit">--no-verify</code>
+            để bypass hooks.
+          </p>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 16 — Prompting professional
+        ========================================================= -->
+      <section class="slide" data-title="Prompt chuyên nghiệp">
+        <span class="eyebrow">Best practices</span>
+        <h2 class="section">5 nguyên tắc viết prompt cho team</h2>
+        <div class="grid cols-2" style="margin-top: 18px">
+          <div class="card">
+            <div class="label">01 — Scope rõ ràng</div>
+            <h4>Dùng <code class="inline">@file</code>, <code class="inline">@folder</code></h4>
+            <p>
+              Ví dụ: <em>"Refactor <code class="inline">@src/components/widgets/StageCard.tsx</code> để dùng MUI Card thay vì div tự build."</em>
+              Cursor sẽ chỉ load đúng file cần thiết, tiết kiệm token.
+            </p>
+          </div>
+          <div class="card">
+            <div class="label">02 — Outcome, không micromanage</div>
+            <h4>Mô tả "what + why"</h4>
+            <p>
+              ❌ <em>"Tạo div, thêm class flex..."</em><br />
+              ✅ <em>"Tạo card hiển thị Stage với title, status badge, action button — theo widget pattern trong web.md."</em>
+            </p>
+          </div>
+          <div class="card">
+            <div class="label">03 — Reference DESIGN.md</div>
+            <h4>"Theo DESIGN section ..."</h4>
+            <p>
+              <em>"Dùng màu surface-300 và typography Body Sans cho card này (DESIGN.md §2, §3)."</em> → AI tự đọc lại tokens chính xác.
+            </p>
+          </div>
+          <div class="card">
+            <div class="label">04 — Yêu cầu plan trước</div>
+            <h4>"Lên plan rồi hỏi confirm"</h4>
+            <p>
+              Với task &gt;3 file, nói: <em>"Phân tích &amp; đề xuất plan trước, đợi tôi confirm rồi mới code."</em> Hoặc chọn trực tiếp chế độ <strong>Planning</strong> ở cửa sổ chat Cursor trước khi bắt đầu.
+            </p>
+          </div>
+          <div class="card" style="grid-column: span 2">
+            <div class="label">05 — Đóng vòng bằng evidence</div>
+            <h4>"Chạy gates và paste output"</h4>
+            <p>
+              <em>"Sau khi sửa, chạy <code class="inline">npm run lint</code> và <code class="inline">npm run build</code>, paste output vào cuối câu trả lời."</em>
+              → Bạn thấy bằng chứng PR ready trước khi review.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 17 — Workflow demo
+        ========================================================= -->
+      <section class="slide" data-title="Workflow demo">
+        <span class="eyebrow">Demo end-to-end</span>
+        <h2 class="section">Một task thực tế: thêm route <code class="inline">/stages/[id]</code></h2>
+        <div class="grid cols-2" style="margin-top: 16px; gap: 24px">
+          <div>
+            <h3 class="sub">Prompt mẫu</h3>
+            <pre class="code"><span class="c"># Bạn gõ vào Cursor</span>
+Tạo route <span class="s">@src/app/stages/[id]/page.tsx</span>
+hiển thị chi tiết 1 stage.
+Chi tiết task xem ở file <span class="s">@doc/&lt;task&gt;.md</span>.
+
+Yêu cầu:
+- Server Component fetch data từ
+  <span class="s">stagesService.getById(id)</span>.
+- UI: MUI Card + Tailwind layout, theo
+  widget pattern trong <span class="s">web.md</span>.
+- Theme tokens theo DESIGN.md
+- Lên plan trước, confirm rồi mới code.
+- Sau khi xong: chạy lint + build, paste output.</pre>
+          </div>
+          <div>
+            <h3 class="sub">AI sẽ tự động làm</h3>
+            <div class="steps">
+              <div class="step">
+                <div class="num">1</div>
+                <div>
+                  <h4>Đọc <code class="inline">DESIGN.md</code> + <code class="inline">web.md</code> + <code class="inline">code-style.md</code></h4>
+                  <p>Theo .cursorrules — không đoán constraints.</p>
+                </div>
+              </div>
+              <div class="step">
+                <div class="num">2</div>
+                <div>
+                  <h4>Search service hiện có</h4>
+                  <p><code class="inline">@src/services/stages.service.ts</code> có sẵn → reuse.</p>
+                </div>
+              </div>
+              <div class="step">
+                <div class="num">3</div>
+                <div>
+                  <h4>Plan + chờ confirm</h4>
+                  <p>Đề xuất file structure, props, fallback states.</p>
+                </div>
+              </div>
+              <div class="step">
+                <div class="num">4</div>
+                <div>
+                  <h4>Edit nhiều file song song</h4>
+                  <p>page.tsx + types/stage.ts + components/widgets/StageDetail.tsx.</p>
+                </div>
+              </div>
+              <div class="step">
+                <div class="num">5</div>
+                <div>
+                  <h4>Chạy gates &amp; paste evidence</h4>
+                  <p>lint pass · build pass · screenshot route nếu được yêu cầu.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 18 — Anti-patterns
+        ========================================================= -->
+      <section class="slide" data-title="Anti-patterns">
+        <span class="eyebrow">Tránh các pattern này</span>
+        <h2 class="section">Top mistakes khi dùng Cursor</h2>
+        <div class="grid cols-2" style="margin-top: 16px">
+          <div class="card">
+            <span class="badge block">Block</span>
+            <h4 style="margin-top: 8px">Bypass hooks bằng <code class="inline">--no-verify</code></h4>
+            <p>Phá vỡ secretlint + eslint pre-commit. Vi phạm trực tiếp <code class="inline">security.md</code> + <code class="inline">git-workflow.md</code>.</p>
+          </div>
+          <div class="card">
+            <span class="badge block">Block</span>
+            <h4 style="margin-top: 8px">Cho AI viết mà không đọc DESIGN.md</h4>
+            <p>Code drift khỏi business intent. <code class="inline">.cursorrules</code> đã yêu cầu — đừng skip.</p>
+          </div>
+          <div class="card">
+            <span class="badge warn">Warning</span>
+            <h4 style="margin-top: 8px">Prompt mơ hồ "fix bug đi"</h4>
+            <p>Không có scope, AI phải đoán → nhiều tool call lãng phí. Hãy đính file + paste error stack.</p>
+          </div>
+          <div class="card">
+            <span class="badge warn">Warning</span>
+            <h4 style="margin-top: 8px">Accept all mà không review diff</h4>
+            <p>AI sai tinh tế (typo theme token, wrong import). Luôn xem diff trước khi save.</p>
+          </div>
+          <div class="card">
+            <span class="badge sug">Suggest</span>
+            <h4 style="margin-top: 8px">Mở quá nhiều file không liên quan</h4>
+            <p>Cursor đẩy chúng vào context → loãng. Đóng tab, hoặc chỉ <code class="inline">@</code> reference cụ thể.</p>
+          </div>
+          <div class="card">
+            <span class="badge sug">Suggest</span>
+            <h4 style="margin-top: 8px">Quên cập nhật <code class="inline">.cursor/rules/</code></h4>
+            <p>Khi team đổi convention (vd: chuyển từ Axios sang fetch) — update rule trước, code sau.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 19 — Checklist
+        ========================================================= -->
+      <section class="slide" data-title="Checklist">
+        <span class="eyebrow">Quick reference</span>
+        <h2 class="section">Checklist 30 giây trước khi merge</h2>
+        <div class="grid cols-2" style="margin-top: 18px">
+          <div class="card">
+            <div class="label">Prompt &amp; context</div>
+            <ul class="dotted" style="font-size: 15px">
+              <li>Đã <code class="inline">@</code> reference đúng file?</li>
+              <li>Đã ghi rõ outcome + reference DESIGN.md?</li>
+              <li>Yêu cầu plan trước khi code (nếu task lớn)?</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="label">Code quality</div>
+            <ul class="dotted" style="font-size: 15px">
+              <li>Không có <code class="inline">any</code>, không <code class="inline">--no-verify</code>?</li>
+              <li><code class="inline">'use client'</code> đúng chỗ?</li>
+              <li>Naming + path alias <code class="inline">@/</code> đúng?</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="label">Verification gates</div>
+            <ul class="dotted" style="font-size: 15px">
+              <li><code class="inline">npm run lint</code> pass</li>
+              <li><code class="inline">npm run format:check</code> pass</li>
+              <li><code class="inline">npm run build</code> pass</li>
+              <li>Test cho behavior mới đã viết</li>
+            </ul>
+          </div>
+          <div class="card">
+            <div class="label">Git &amp; PR</div>
+            <ul class="dotted" style="font-size: 15px">
+              <li>Branch name đúng prefix (<code class="inline">feat/</code>, <code class="inline">fix/</code>...)</li>
+              <li>Conventional commit message</li>
+              <li>PR có Summary + Test plan</li>
+              <li>Label <code class="inline">tested</code> để trigger CI</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- =========================================================
+        SLIDE 20 — Recap & Q&A
+        ========================================================= -->
+      <section class="slide slide-end" data-title="Tổng kết">
+        <span class="eyebrow">Tổng kết</span>
+        <h1 class="display">
+          Rules viết một lần.<br />
+          AI &amp; người cùng tuân theo<br />
+          <span style="color: var(--color-orange)">mãi về sau.</span>
+        </h1>
+        <p class="lead" style="margin-top: 16px">
+          Cursor không phải là phép màu — nó chỉ giỏi đúng bằng những gì bạn dạy
+          nó qua <code class="inline">.cursorrules</code>,
+          <code class="inline">.cursor/rules/</code>,
+          <code class="inline">.cursor/skills/</code> và
+          <code class="inline">DESIGN.md</code>. Đầu tư 1 lần — cả team hưởng lợi
+          từ feature thứ 100 trở đi.
+        </p>
+        <div style="display: flex; gap: 10px; margin-top: 28px; flex-wrap: wrap">
+          <span class="pill orange">Q &amp; A</span>
+          <span class="pill">@hiepnn · D2</span>
+          <span class="pill dark">Press F để fullscreen</span>
+        </div>
+      </section>
+
+      <!-- ===== Bottom chrome ===== -->
+      <div class="chrome-bottom">
+        <span id="counter">01 / 20</span>
+        <span>← → space &middot; F fullscreen &middot; Home / End</span>
+      </div>
+      <div class="nav">
+        <button id="prev" type="button">← Prev</button>
+        <button id="next" type="button">Next →</button>
+      </div>
+      <div class="progress" id="progress" style="width: 5%"></div>
+    </div>
+
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <script>
+      (function () {
+        const slides = Array.from(document.querySelectorAll('.slide'));
+        const prevBtn = document.getElementById('prev');
+        const nextBtn = document.getElementById('next');
+        const counter = document.getElementById('counter');
+        const progress = document.getElementById('progress');
+        const titleEl = document.getElementById('slide-title');
+        const animatedSelectors = [
+          '.eyebrow',
+          'h1',
+          'h2',
+          'h3',
+          'p.lead',
+          '.card',
+          '.kpi',
+          '.step',
+          '.pill',
+          '.hero-logo',
+          '.tree',
+          'pre.code',
+          'table.matrix'
+        ];
+
+        let current = 0;
+        const total = slides.length;
+
+        function pad(n) {
+          return String(n).padStart(2, '0');
+        }
+
+        function render() {
+          slides.forEach((s, i) => s.classList.toggle('active', i === current));
+          counter.textContent = pad(current + 1) + ' / ' + pad(total);
+          progress.style.width = ((current + 1) / total) * 100 + '%';
+          prevBtn.disabled = current === 0;
+          nextBtn.disabled = current === total - 1;
+          const t = slides[current].dataset.title || '';
+          titleEl.textContent = t;
+          if (history.replaceState) {
+            history.replaceState(null, '', '#' + (current + 1));
+          }
+          triggerAosForCurrentSlide();
+        }
+
+        function decorateAosTargets() {
+          slides.forEach((slide) => {
+            let delay = 0;
+            const elements = slide.querySelectorAll(animatedSelectors.join(','));
+            elements.forEach((el, index) => {
+              if (el.dataset.aos) return;
+              const animation = el.matches('h1, h2, h3, .eyebrow, p.lead') ? 'fade-right' : 'zoom-in';
+              el.setAttribute('data-aos', animation);
+              el.setAttribute('data-aos-duration', '450');
+              el.setAttribute('data-aos-easing', 'ease-out-cubic');
+              el.setAttribute('data-aos-delay', String(delay));
+              delay = Math.min(delay + (index < 4 ? 70 : 35), 320);
+            });
+          });
+        }
+
+        function triggerAosForCurrentSlide() {
+          if (!window.AOS) return;
+          const currentSlide = slides[current];
+          const targets = currentSlide.querySelectorAll('[data-aos]');
+          targets.forEach((el) => el.classList.remove('aos-animate'));
+          requestAnimationFrame(() => {
+            window.AOS.refreshHard();
+          });
+        }
+
+        function go(i) {
+          current = Math.max(0, Math.min(total - 1, i));
+          render();
+        }
+
+        prevBtn.addEventListener('click', () => go(current - 1));
+        nextBtn.addEventListener('click', () => go(current + 1));
+
+        document.addEventListener('keydown', (e) => {
+          if (
+            e.target instanceof HTMLInputElement ||
+            e.target instanceof HTMLTextAreaElement
+          ) {
+            return;
+          }
+          switch (e.key) {
+            case 'ArrowRight':
+            case ' ':
+            case 'PageDown':
+              e.preventDefault();
+              go(current + 1);
+              break;
+            case 'ArrowLeft':
+            case 'PageUp':
+              e.preventDefault();
+              go(current - 1);
+              break;
+            case 'Home':
+              e.preventDefault();
+              go(0);
+              break;
+            case 'End':
+              e.preventDefault();
+              go(total - 1);
+              break;
+            case 'f':
+            case 'F':
+              if (document.fullscreenElement) {
+                document.exitFullscreen();
+              } else {
+                document.documentElement.requestFullscreen?.();
+              }
+              break;
+          }
+        });
+
+        const hashIndex = parseInt(location.hash.replace('#', ''), 10);
+        if (!Number.isNaN(hashIndex) && hashIndex >= 1 && hashIndex <= total) {
+          current = hashIndex - 1;
+        }
+
+        decorateAosTargets();
+        if (window.AOS) {
+          window.AOS.init({
+            once: false,
+            mirror: false,
+            duration: 450,
+            easing: 'ease-out-cubic',
+            disable: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          });
+        }
+        render();
+      })();
+    </script>
+  </body>
+</html>
